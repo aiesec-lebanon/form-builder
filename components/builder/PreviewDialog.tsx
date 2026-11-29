@@ -66,7 +66,8 @@ export function PreviewDialog({ open, onClose, doc }: { open: boolean; onClose: 
             Close preview
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-0 sm:p-6">
+        {/* Positioned, so the form's hidden fields stay in this scroller instead of giving the dialog a second scrollbar. */}
+        <div className="relative min-h-0 flex-1 overflow-y-auto p-0 sm:p-6">
           <div
             className={cx(
               "mx-auto overflow-hidden bg-bg transition-[max-width] duration-300",
