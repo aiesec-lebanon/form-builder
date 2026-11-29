@@ -241,6 +241,17 @@ describe("upload naming", () => {
     expect(plannedUploadNames(docWith({ fieldIds: [name.id], separator: "_", index: true }), { [cv.id]: null })).toEqual([]);
   });
 
+  it("adds the question's title or custom text after the answers", () => {
+    const values = { [name.id]: "Lina", [cv.id]: files as never };
+    const titled = docWith({ fieldIds: [name.id], separator: "_", index: true, suffix: "question", suffixText: "" });
+    titled.pages[0].fields[3].label = "CV / Resume";
+    expect(plannedUploadNames(titled, values)[0]).toEqual({ fileId: "file-a", name: "Lina_CV Resume_1.pdf" });
+    expect(plannedUploadNames(docWith({ fieldIds: [name.id], separator: "-", index: false, suffix: "custom", suffixText: " Application " }), values)[0]).toEqual({ fileId: "file-a", name: "Lina-Application.pdf" });
+    // An untitled question adds nothing, and with no answers the original name still stays.
+    expect(plannedUploadNames(docWith({ fieldIds: [name.id], separator: "_", index: true, suffix: "question", suffixText: "" }), values)[0]).toEqual({ fileId: "file-a", name: "Lina_1.pdf" });
+    expect(plannedUploadNames(docWith({ fieldIds: [name.id], separator: "_", index: true, suffix: "custom", suffixText: "CV" }), { [cv.id]: files as never })[0]).toEqual({ fileId: "file-a", name: null });
+  });
+
   it("reads extensions conservatively", () => {
     expect(extensionOf("cv.final.PDF")).toBe(".pdf");
     expect(extensionOf("archive.tar.gz ")).toBe(".gz");

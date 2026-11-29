@@ -139,6 +139,9 @@ const fileUpload = z.object({
       fieldIds: z.array(z.string().max(32)).min(1).max(3),
       separator: z.enum(FILE_NAME_SEPARATORS).default("_"),
       index: z.boolean().default(true),
+      /** Text after the answers: nothing, this question's title, or the owner's own text. */
+      suffix: z.enum(["none", "question", "custom"]).default("none"),
+      suffixText: z.string().max(60).default(""),
     })
     .nullable()
     .default(null),

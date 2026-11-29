@@ -2,7 +2,7 @@
 
 import { Plus, X } from "lucide-react";
 
-import { Button, Select, Switch } from "@/components/aiesec";
+import { Button, Select, Switch, TextField } from "@/components/aiesec";
 import { collectsAnswer } from "@/lib/forms/fields";
 import { questionName, questionNumbers, shorten } from "@/lib/forms/numbering";
 import { allFields, FILE_NAME_SEPARATORS, type Field, type FileNaming, type FormDocument } from "@/lib/forms/schema";
@@ -11,6 +11,11 @@ type FileField = Extract<Field, { type: "file_upload" }>;
 
 const MAX_PARTS = 3;
 const SEPARATOR_LABEL: Record<FileNaming["separator"], string> = { _: "Underscore (_)", "-": "Dash (-)", " ": "Space" };
+const SUFFIX_OPTIONS: Array<{ value: FileNaming["suffix"]; label: string }> = [
+  { value: "none", label: "Nothing" },
+  { value: "question", label: "This question's title" },
+  { value: "custom", label: "Custom text" },
+];
 const NOT_NAMEABLE = new Set<Field["type"]>(["file_upload", "choice_grid", "checkbox_grid"]);
 
 /** Earlier questions whose answers can go in a file name. */
@@ -22,10 +27,11 @@ export function namingSources(doc: FormDocument, fieldId: string): Field[] {
 
 const labelOf = (field: Field) => field.label.trim() || "Untitled question";
 
-/** What a renamed file looks like, e.g. "[Full name]_[LC]_1.pdf" (long questions shortened). */
-export function namingPreview(naming: FileNaming, sources: Field[]): string {
+/** What a renamed file looks like, e.g. "[Full name]_[LC]_CV_1.pdf" (long questions shortened). */
+export function namingPreview(naming: FileNaming, sources: Field[], questionLabel = ""): string {
   const parts = naming.fieldIds.map((id) => sources.find((field) => field.id === id)).filter((field): field is Field => Boolean(field));
-  return [...parts.map((field) => `[${shorten(labelOf(field), 24)}]`), ...(naming.index ? ["1"] : [])].join(naming.separator) + ".pdf";
+  const suffix = (naming.suffix === "question" ? questionLabel : naming.suffix === "custom" ? naming.suffixText : "").trim();
+  return [...parts.map((field) => `[${shorten(labelOf(field), 24)}]`), ...(suffix ? [shorten(suffix, 24)] : []), ...(naming.index ? ["1"] : [])].join(naming.separator) + ".pdf";
 }
 
 /** Optional naming format for a file question's uploads (applied once a response is sent). */
@@ -50,7 +56,7 @@ export function FileNamingSettings({ field, doc, onChange }: { field: FileField;
         onChange={(event) => {
           if (!event.target.checked) return setNaming(null);
           const first = sources.find((source) => /name/i.test(source.label)) ?? sources[0];
-          if (first) setNaming({ fieldIds: [first.id], separator: "_", index: true });
+          if (first) setNaming({ fieldIds: [first.id], separator: "_", index: true, suffix: "none", suffixText: "" });
         }}
       />
       {naming && (
@@ -93,6 +99,15 @@ export function FileNamingSettings({ field, doc, onChange }: { field: FileField;
             )}
           </div>
           <Select
+            label="After the answers"
+            value={naming.suffix}
+            options={SUFFIX_OPTIONS}
+            onChange={(value) => value && setNaming({ ...naming, suffix: value as FileNaming["suffix"] })}
+          />
+          {naming.suffix === "custom" && (
+            <TextField label="Custom text" placeholder="CV" value={naming.suffixText} maxLength={60} onChange={(event) => setNaming({ ...naming, suffixText: event.target.value })} />
+          )}
+          <Select
             label="Between parts"
             value={naming.separator}
             options={FILE_NAME_SEPARATORS.map((separator) => ({ value: separator, label: SEPARATOR_LABEL[separator] }))}
@@ -100,7 +115,7 @@ export function FileNamingSettings({ field, doc, onChange }: { field: FileField;
           />
           <Switch label="Add a number" hint="1, 2, 3… for each file someone uploads here." checked={naming.index} onChange={(event) => setNaming({ ...naming, index: event.target.checked })} />
           <p className="ae-body-sm text-text-muted">
-            Files are renamed when the response is sent, like <span className="font-mono text-text break-all">{namingPreview({ ...naming, fieldIds: parts }, sources)}</span>. Empty answers are left out, so required questions work best.
+            Files are renamed when the response is sent, like <span className="font-mono text-text break-all">{namingPreview({ ...naming, fieldIds: parts }, sources, field.label)}</span>. Empty answers are left out, so required questions work best.
           </p>
         </>
       )}

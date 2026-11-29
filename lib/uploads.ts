@@ -31,7 +31,7 @@ export function extensionOf(name: string): string {
 
 /**
  * New names for a response's uploads from the owner's naming format (e.g.
- * "Lina Haddad_1.pdf"). Questions without an answer are skipped; with no
+ * "Lina Haddad_CV_1.pdf"). Questions without an answer are skipped; with no
  * answers at all the original name stays. Every file is listed, so all get
  * marked as part of a sent response.
  */
@@ -50,9 +50,10 @@ export function plannedUploadNames(doc: FormDocument, values: Record<string, Ans
         return safeName(String(definitionFor(source).toCell(source, value))).slice(0, 60);
       })
       .filter(Boolean);
+    const suffix = safeName(naming?.suffix === "question" ? field.label : naming?.suffix === "custom" ? naming.suffixText : "").slice(0, 60);
     files.forEach((file, index) => {
       if (!naming || parts.length === 0) return void planned.push({ fileId: file.fileId, name: null });
-      const base = [...parts, ...(naming.index ? [String(index + 1)] : [])].join(naming.separator);
+      const base = [...parts, ...(suffix ? [suffix] : []), ...(naming.index ? [String(index + 1)] : [])].join(naming.separator);
       planned.push({ fileId: file.fileId, name: `${base.slice(0, 180)}${extensionOf(file.name)}` });
     });
   }
